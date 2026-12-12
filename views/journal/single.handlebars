@@ -1,0 +1,19 @@
+<h1>{{journal.name}}</h1>
+
+{{#unless isOwner}}
+<form id="comment-form" action="/journal/{{journal._id}}/comments" method="POST">
+  <label for="comment">Add a comment</label>
+  <input type="text" id="comment" name="comment" required />
+  <button type="submit">Add Comment</button>
+</form>
+{{/unless}}
+
+<div id="comments-container">
+  {{> displayComments}}
+</div>
+
+<p id="comment-client-error" class="error" role="alert" hidden></p>
+
+ <script src="https://code.jquery.com/jquery-2.2.4.min.js"
+        integrity="sha256-BbhdlvQf/xTY9gja0Dq3HiwQF8LaCRTXxZKRutelT44=" crossorigin="anonymous"></script>
+<script src="/public/js/comments.js"></script>

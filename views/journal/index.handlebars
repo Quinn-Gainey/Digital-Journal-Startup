@@ -1,0 +1,12 @@
+<h1>Journals</h1>
+
+{{#if error}}
+  <p class="error" role="alert">{{error}}</p>
+{{/if}}
+
+<form id="journal-form" action="/journal" method="POST">
+  <label for="title">Journal title</label>
+  <input type="text" id="title" name="title" value="{{journalTitle}}" required />
+
+  <button type="submit">Create Journal</button>
+</form>
