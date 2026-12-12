@@ -1,0 +1,34 @@
+<p><a href="/journals">Your Journals</a></p>
+
+{{#if confirmDelete}}
+  <h1>Delete {{journal.title}}?</h1>
+  <p>This removes the journal from your library.</p>
+  <form method="POST" action="/journals/{{journal._id}}/delete" class="journal-actions">
+    <button type="submit" class="journal-delete">Delete journal</button>
+    <a href="/journals/{{journal._id}}">Cancel</a>
+  </form>
+{{else}}
+  <h1>{{journal.title}}</h1>
+  <p><span class="journal-visibility">{{journal.privacy}}</span></p>
+  {{#if journal.description}}<p class="journal-description">{{journal.description}}</p>{{/if}}
+  {{#if isOwner}}
+    <div class="journal-actions">
+      <a href="/journals/{{journal._id}}/edit">Edit journal</a>
+      <a href="/journals/{{journal._id}}/delete">Delete journal</a>
+    </div>
+  {{/if}}
+
+  <section class="journal-discussion" aria-labelledby="comments-heading">
+    <h2 id="comments-heading">Comments</h2>
+    <div id="comments-container" aria-live="polite">{{> displayComments}}</div>
+    {{#unless isOwner}}
+      <form id="comment-form" method="POST" action="/journals/{{journal._id}}/comments">
+        <p id="comment-error" class="error" role="alert"{{#unless commentError}} hidden{{/unless}}>{{commentError}}</p>
+        <label for="comment">Add a comment</label>
+        <textarea id="comment" name="comment" rows="3" required>{{commentText}}</textarea>
+        <button type="submit">Post comment</button>
+      </form>
+      <script src="/public/js/comments.js" defer></script>
+    {{/unless}}
+  </section>
+{{/if}}

@@ -1,0 +1,25 @@
+<p><a href="/journals">Your Journals</a></p>
+<h1>{{title}}</h1>
+
+{{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+
+<form method="POST" action="{{#if editing}}/journals/{{journal._id}}/edit{{else}}/journals/new{{/if}}">
+  <label for="journal-title">Journal title</label>
+  <input type="text" id="journal-title" name="title" value="{{formTitle}}" required />
+
+  <label for="journal-description">Description</label>
+  <textarea id="journal-description" name="description" rows="5">{{formDescription}}</textarea>
+
+  {{#unless editing}}
+    <label for="journal-privacy">Visibility</label>
+    <select id="journal-privacy" name="privacy">
+      <option value="private"{{#unless publicSelected}} selected{{/unless}}>Private</option>
+      <option value="public"{{#if publicSelected}} selected{{/if}}>Public</option>
+    </select>
+  {{/unless}}
+
+  <div class="journal-actions">
+    <button type="submit">{{#if editing}}Save changes{{else}}Create journal{{/if}}</button>
+    <a href="{{#if editing}}/journals/{{journal._id}}{{else}}/journals{{/if}}">Cancel</a>
+  </div>
+</form>

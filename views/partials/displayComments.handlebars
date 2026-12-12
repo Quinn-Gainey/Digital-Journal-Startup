@@ -1,0 +1,7 @@
+<ul class="journal-comments">
+  {{#each journal.comments}}
+    {{> singleComment}}
+  {{else}}
+    <li class="no-comments">No comments yet.</li>
+  {{/each}}
+</ul>
