@@ -4,11 +4,12 @@
 {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
 
 <form method="POST" action="{{#if editing}}/journals/{{journal._id}}/edit{{else}}/journals/new{{/if}}">
+  {{#if editing}}<input type="hidden" name="editVersion" value="{{formEditVersion}}" />{{/if}}
   <label for="journal-title">Journal title</label>
-  <input type="text" id="journal-title" name="title" value="{{formTitle}}" required />
+  <input type="text" id="journal-title" name="title" value="{{formTitle}}" required{{#if editConflict}} readonly{{/if}} />
 
   <label for="journal-description">Description</label>
-  <textarea id="journal-description" name="description" rows="5">{{formDescription}}</textarea>
+  <textarea id="journal-description" name="description" rows="5"{{#if editConflict}} readonly{{/if}}>{{formDescription}}</textarea>
 
   {{#unless editing}}
     <label for="journal-privacy">Visibility</label>
@@ -19,7 +20,11 @@
   {{/unless}}
 
   <div class="journal-actions">
-    <button type="submit">{{#if editing}}Save changes{{else}}Create journal{{/if}}</button>
+    {{#if editConflict}}
+      <a href="/journals/{{journal._id}}/edit">Open latest version</a>
+    {{else}}
+      <button type="submit">{{#if editing}}Save changes{{else}}Create journal{{/if}}</button>
+    {{/if}}
     <a href="{{#if editing}}/journals/{{journal._id}}{{else}}/journals{{/if}}">Cancel</a>
   </div>
 </form>

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  addComment, createJournal, deleteJournal, getReadableJournal, listOwnedJournals, updateJournal
+  addComment, createJournal, deleteJournal, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
 import { requireAuthentication } from '../middleware.js';
 
@@ -18,22 +18,29 @@ const renderJournalError = (res, error) => {
   return res.status(500).render('error', { title: 'Error', error: 'Internal Server Error' });
 };
 
-const renderJournalForm = (res, body = {}, error) => {
+const renderJournalForm = (res, body = {}, error, status = error ? 400 : 200) => {
   const journal = res.locals.journal;
   const editing = Boolean(journal);
-  const { title = journal?.title, description = journal?.description, privacy } = body;
+  const {
+    title = journal?.title, description = journal?.description, privacy, editVersion = journal?.editVersion
+  } = body;
 
-  return res.status(error ? 400 : 200).render('journal/new', {
+  return res.status(status).render('journal/new', {
     title: editing ? 'Edit Journal' : 'New Journal',
     editing,
     error,
+    editConflict: status === 409,
+    formEditVersion: editVersion,
     formTitle: typeof title === 'string' ? title : '',
     formDescription: typeof description === 'string' ? description : '',
     publicSelected: privacy === 'public'
   });
 };
 
-router.use(requireAuthentication);
+router.use((req, res, next) => {
+  if (req.xhr && !req.session.user) return res.status(401).json({error: 'Sign in again to post a comment.'});
+  return requireAuthentication(req, res, next);
+});
 
 router.param('journalId', async (req, res, next, journalId) => {
   try {
@@ -88,6 +95,7 @@ router.route('/:journalId/edit')
       const journal = await updateJournal(req.session.user._id, req.params.journalId, body);
       return res.redirect(303, `/journals/${journal._id}`);
     } catch (error) {
+      if (error === journalEditConflict) return renderJournalForm(res, body, error, 409);
       if (typeof error === 'string' && error !== 'Journal not found') {
         return renderJournalForm(res, body, error);
       }
@@ -108,7 +116,7 @@ router.route('/:journalId/delete')
     }
   });
 
-router.post('/:journalId/comments', async (req, res) => {
+router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (req, res) => {
   const {comment} = req.body || {};
   const asynchronous = req.is('application/json');
   try {
