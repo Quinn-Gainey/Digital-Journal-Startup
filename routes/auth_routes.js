@@ -1,9 +1,22 @@
 import { Router } from 'express';
+import { listOwnedJournals } from '../data/journals.js';
 import { createUser, signInUser, updatePassword } from '../data/users.js';
 import { checkUsername, checkPassword } from '../helpers.js';
 import { redirectIfAuthenticated, requireAuthentication } from '../middleware.js';
 
 const router = Router();
+
+const renderProfile = async (req, res, status = 200, feedback = {}) => {
+  const view = { title: 'Profile', ...feedback };
+
+  try {
+    view.journals = await listOwnedJournals(req.session.user._id);
+  } catch {
+    view.journalListError = 'Your journals could not be loaded.';
+  }
+
+  return res.status(status).render('profile', view);
+};
 
 // GET /
 router.route('/').get(async (req, res) => {
@@ -83,9 +96,7 @@ router
     }
   });
 
-router.route('/profile').get(requireAuthentication, async (req, res) => {
-  res.render('profile', { title: 'Profile' });
-});
+router.route('/profile').get(requireAuthentication, (req, res) => renderProfile(req, res));
 
 router.route('/profile/password').post(requireAuthentication, async (req, res) => {
   let { currentPassword, newPassword, confirmNewPassword } = req.body || {};
@@ -96,16 +107,14 @@ router.route('/profile/password').post(requireAuthentication, async (req, res) =
     if (newPassword !== confirmNewPassword) throw 'New passwords do not match';
 
     await updatePassword(req.session.user._id, currentPassword, newPassword);
-    return res.render('profile', {
-      title: 'Profile',
+    return renderProfile(req, res, 200, {
       passwordMessage: 'Your password has been updated'
     });
   } catch (e) {
     if (typeof e !== 'string') {
       return res.status(500).render('error', { title: 'Error', error: 'Internal Server Error' });
     }
-    return res.status(400).render('profile', {
-      title: 'Profile',
+    return renderProfile(req, res, 400, {
       passwordError: e
     });
   }
