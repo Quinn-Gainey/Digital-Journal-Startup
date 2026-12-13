@@ -11,6 +11,7 @@ const handlebarsInstance = exphbs.create({defaultLayout: 'main'});
 app.engine('handlebars', handlebarsInstance.engine);
 app.set('view engine', 'handlebars');
 
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/public', express.static('public'));

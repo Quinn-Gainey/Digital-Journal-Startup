@@ -10,9 +10,10 @@
   <body>
     <header>
       <nav aria-label="Main">
-        <a href="/">Digital Journal</a>
+        <a href="/" class="site-brand">Digital Journal</a>
         {{#if user}}
           <span>Signed in as {{user.username}}</span>
+          <a href="/journals">Journals</a>
           <a href="/profile">Profile</a>
           <a href="/signout">Sign Out</a>
         {{else}}
