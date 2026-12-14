@@ -78,6 +78,10 @@ export const createJournal = async (userId, title, description = '', privacy = '
 
   const user = await getUserById(userId);
 
+
+
+
+
   const journalCollection = await journals();
   const ownerFilter = activeJournalsOwnedBy(userId);
   const journal = {
@@ -104,6 +108,7 @@ export const createJournal = async (userId, title, description = '', privacy = '
   if (!acknowledged || !insertedId) throw 'Could not add journal';
 
   return withStringIds({...journal, _id: insertedId});
+
 };
 
 export const listOwnedJournals = async (userId) => {
@@ -120,6 +125,7 @@ export const getOwnedJournal = async (userId, journalId) => {
   if (!journal) throw 'Journal not found';
 
   return withStringIds(journal);
+
 };
 
 export const getReadableJournal = async (userId, journalId) => {
@@ -148,6 +154,14 @@ export const addComment = async (userId, journalId, text) => {
       '$comments',
       {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
     ]
+
+
+
+
+
+
+
+
   };
   const journalCollection = await journals();
   const journal = await journalCollection.findOneAndUpdate(
