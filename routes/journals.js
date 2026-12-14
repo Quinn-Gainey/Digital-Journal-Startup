@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  addComment, createJournal, deleteJournal, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
+  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
 import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
@@ -8,6 +8,9 @@ import { loadJournalPages, registerPageRoutes } from './pages.js';
 const router = Router();
 
 const renderJournalError = (res, error) => {
+  if (error === 'Comment not found') {
+    return res.status(404).render('error', {title: 'Comment not found', error: 'This comment is unavailable.'});
+  }
   if (error === 'Journal not found') {
     return res.status(404).render('error', {
       title: 'Journal not found', error: 'This journal is unavailable.'
@@ -138,6 +141,16 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
       title: res.locals.journal.title, commentError: message,
       commentText: typeof comment === 'string' ? comment : ''
     }));
+  }
+});
+
+router.post('/:journalId/comments/:commentId/delete', requireJournalOwner, async (req, res) => {
+  const {journalId, commentId} = req.params;
+  try {
+    await deleteJournalComment(req.session.user._id, journalId, commentId);
+    return res.redirect(303, '/journals/' + res.locals.journal._id);
+  } catch (error) {
+    return renderJournalError(res, error);
   }
 });
 
