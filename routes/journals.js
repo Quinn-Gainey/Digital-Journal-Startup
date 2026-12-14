@@ -3,6 +3,7 @@ import {
   addComment, createJournal, deleteJournal, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
 import { requireAuthentication } from '../middleware.js';
+import { loadJournalPages, registerPageRoutes } from './pages.js';
 
 const router = Router();
 
@@ -82,7 +83,7 @@ router.route('/new')
     }
   });
 
-router.route('/:journalId').get((req, res) => {
+router.route('/:journalId').get(loadJournalPages, (req, res) => {
   res.render('journal/single', { title: res.locals.journal.title });
 });
 
@@ -128,11 +129,13 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
     const message = status === 400 ? error : 'Could not add comment.';
     if (asynchronous) return res.status(status).json({error: message});
     if (status !== 400) return renderJournalError(res, error);
-    return res.status(400).render('journal/single', {
+    return loadJournalPages(req, res, () => res.status(400).render('journal/single', {
       title: res.locals.journal.title, commentError: message,
       commentText: typeof comment === 'string' ? comment : ''
-    });
+    }));
   }
 });
+
+registerPageRoutes(router);
 
 export default router;
