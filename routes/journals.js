@@ -23,7 +23,10 @@ const renderJournalForm = (res, body = {}, error, status = error ? 400 : 200) =>
   const journal = res.locals.journal;
   const editing = Boolean(journal);
   const {
-    title = journal?.title, description = journal?.description, privacy, editVersion = journal?.editVersion
+    title = journal?.title,
+    description = journal?.description,
+    privacy = journal?.privacy,
+    editVersion = journal?.editVersion
   } = body;
 
   return res.status(status).render('journal/new', {
@@ -49,6 +52,7 @@ router.param('journalId', async (req, res, next, journalId) => {
     const journal = await getReadableJournal(userId, journalId);
     res.locals.journal = journal;
     res.locals.isOwner = journal.userId === userId;
+    res.locals.showComments = journal.privacy === 'public';
   } catch (error) {
     return renderJournalError(res, error);
   }
@@ -121,6 +125,7 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
   const {comment} = req.body || {};
   const asynchronous = req.is('application/json');
   try {
+    if (!res.locals.showComments) throw 'Journal not found';
     const journal = await addComment(req.session.user._id, req.params.journalId, comment);
     if (asynchronous) return res.render('partials/displayComments', {layout: false, journal});
     return res.redirect(303, `/journals/${journal._id}`);

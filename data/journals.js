@@ -175,7 +175,8 @@ export const updateJournal = async (userId, journalId, details) => {
   const changes = {};
   if (details.title !== undefined) changes.title = checkString(details.title, 'journal title');
   if (details.description !== undefined) changes.description = checkDescription(details.description);
-  if (Object.keys(changes).length === 0) throw 'Supply a title or description to update';
+  if (details.privacy !== undefined) changes.privacy = checkPrivacy(details.privacy);
+  if (Object.keys(changes).length === 0) throw 'Supply a title, description, or visibility to update';
 
   const journalCollection = await journals();
   const current = await journalCollection.findOne(filter);
@@ -185,7 +186,7 @@ export const updateJournal = async (userId, journalId, details) => {
   if (changes.title !== undefined) {
     if (changes.title === (current.title ?? current.name)) {
       delete changes.title;
-      if (changes.description === undefined) return withStringIds(current);
+      if (Object.keys(changes).length === 0) return withStringIds(current);
     } else {
       changes.titleKey = await getAvailableTitleKey(
         journalCollection, activeJournalsOwnedBy(userId), changes.title, filter._id

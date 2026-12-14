@@ -11,13 +11,14 @@
   <label for="journal-description">Description</label>
   <textarea id="journal-description" name="description" rows="5"{{#if editConflict}} readonly{{/if}}>{{formDescription}}</textarea>
 
-  {{#unless editing}}
-    <label for="journal-privacy">Visibility</label>
-    <select id="journal-privacy" name="privacy">
-      <option value="private"{{#unless publicSelected}} selected{{/unless}}>Private</option>
-      <option value="public"{{#if publicSelected}} selected{{/if}}>Public</option>
-    </select>
-  {{/unless}}
+  <label for="journal-privacy">Visibility</label>
+  <select id="journal-privacy" name="privacy"{{#if editing}} aria-describedby="journal-privacy-help"{{/if}}{{#if editConflict}} disabled{{/if}}>
+    <option value="private"{{#unless publicSelected}} selected{{/unless}}>Private</option>
+    <option value="public"{{#if publicSelected}} selected{{/if}}>Public</option>
+  </select>
+  {{#if editing}}
+    <p id="journal-privacy-help">Private journals hide comments. When you make the journal public again, previous comments reappear.</p>
+  {{/if}}
 
   <div class="journal-actions">
     {{#if editConflict}}
