@@ -1,6 +1,25 @@
 <h1>{{user.username}}'s Profile</h1>
 
 <section>
+  <h2>Your Journals</h2>
+  {{#if journalListError}}
+    <p class="error" role="alert">{{journalListError}}</p>
+  {{else if journals}}
+    <ul>
+      {{#each journals}}
+        <li><a href="/journals/{{_id}}">{{title}}</a></li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p>You haven’t created any journals yet.</p>
+  {{/if}}
+  <div class="journal-actions">
+    <a href="/journals">View library</a>
+    <a href="/journals/new">Create a journal</a>
+  </div>
+</section>
+
+<section>
   <h2>Change Password</h2>
 
   {{#if passwordMessage}}

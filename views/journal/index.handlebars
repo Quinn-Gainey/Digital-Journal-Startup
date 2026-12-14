@@ -1,12 +1,18 @@
-<h1>Journals</h1>
+<div class="library-heading">
+  <h1>Your Journals</h1>
+  <a href="/journals/new" class="journal-primary-link">Create a journal</a>
+</div>
 
-{{#if error}}
-  <p class="error" role="alert">{{error}}</p>
+{{#if journals}}
+  <ul class="journal-list">
+    {{#each journals}}
+      <li class="journal-card">
+        <h2><a href="/journals/{{_id}}">{{title}}</a></h2>
+        <span class="journal-visibility">{{privacy}}</span>
+        {{#if description}}<p>{{description}}</p>{{/if}}
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p>Your library is empty. Create a journal to get started.</p>
 {{/if}}
-
-<form id="journal-form" action="/journal" method="POST">
-  <label for="title">Journal title</label>
-  <input type="text" id="title" name="title" value="{{journalTitle}}" required />
-
-  <button type="submit">Create Journal</button>
-</form>
