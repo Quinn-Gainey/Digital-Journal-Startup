@@ -1,19 +1,81 @@
-<h1>{{journal.name}}</h1>
+<p><a href="/journals">Your Journals</a></p>
 
-{{#unless isOwner}}
-<form id="comment-form" action="/journal/{{journal._id}}/comments" method="POST">
-  <label for="comment">Add a comment</label>
-  <input type="text" id="comment" name="comment" required />
-  <button type="submit">Add Comment</button>
-</form>
-{{/unless}}
+{{#if confirmDelete}}
+  <h1>Delete {{journal.title}}?</h1>
+  <p>This removes the journal from your library.</p>
+  <form method="POST" action="/journals/{{journal._id}}/delete" class="journal-actions">
+    <button type="submit" class="journal-delete">Delete journal</button>
+    <a href="/journals/{{journal._id}}">Cancel</a>
+  </form>
+{{else}}
+  <h1>{{journal.title}}</h1>
+  <p><span class="journal-visibility">{{journal.privacy}}</span></p>
+  {{#if journal.description}}<p class="journal-description">{{journal.description}}</p>{{/if}}
+  {{#if isOwner}}
+    <div class="journal-actions">
+      <a href="/journals/{{journal._id}}/edit">Edit journal</a>
+      <a href="/journals/{{journal._id}}/delete">Delete journal</a>
+    </div>
 
-<div id="comments-container">
-  {{> displayComments}}
-</div>
+    <section class="journal-discussion" aria-labelledby="comments-heading">
+      <h2 id="share-heading"> Edit User Permissions </h2>
+      <form id="share-form" action="/journals/{{journal._id}}/share" method="POST">
+        <label for="share-username"> Username </label>
+        <input type="text" id="share-username" name="share-username" value="{{commentText}}" required />
 
-<p id="comment-client-error" class="error" role="alert" hidden></p>
+        <label for="share-perm"> Permissions </label>
+        <select id="share-perm" name="share-perm">
+          <option value="edit"> Edit </option>
+          <option value="view"> View </option>
+        </select>
 
- <script src="https://code.jquery.com/jquery-2.2.4.min.js"
-        integrity="sha256-BbhdlvQf/xTY9gja0Dq3HiwQF8LaCRTXxZKRutelT44=" crossorigin="anonymous"></script>
-<script src="/public/js/comments.js"></script>
+        <button type="submit"> Add Permissions </button>
+      </form>
+    </section>
+
+    {{#if shareError}}
+      <p class="error" role="alert">{{shareError}}</p>
+    {{/if}}
+
+    <section class="journal-share" aria-labelledby="permissions-heading">
+      <h2 id="permissions-heading">Current User Permissions</h2>
+      <ul>
+        {{#each permissions}}
+          <li>{{username}} - {{permission}}</li>
+
+          <form method="POST" action="/journals/{{../journal._id}}/editShare" class="journal-actions"> 
+            <input type="hidden" name="share-username" value="{{username}}" />
+            <label for="edit-perm"> Change Permissions </label>
+            <select id="edit-perm" name="edit-perm">
+              <option value="edit"> Edit </option>
+              <option value="view"> View </option>
+            </select>
+            <button type="submit"> Edit Permissions </button>
+          </form>
+
+          <form method="POST" action="/journals/{{../journal._id}}/deleteShare" class="journal-actions">
+            <input type="hidden" name="share-username" value="{{username}}" />
+            <button type="submit" class="journal-delete"> Delete Permissions </button>
+          </form>
+        {{/each}}
+      </ul>
+    </section>
+
+  {{/if}}
+
+  <section class="journal-discussion" aria-labelledby="comments-heading">
+    <h2 id="comments-heading">Comments</h2>
+    <div id="comments-container" aria-live="polite">{{> displayComments}}</div>
+    {{#unless isOwner}}
+      <form id="comment-form" action="/journals/{{journal._id}}/comments" method="POST">
+        <label for="comment">Add a comment</label>
+        <input type="text" id="comment" name="comment" value="{{commentText}}" required />
+        <button type="submit">Add Comment</button>
+      </form>
+      <p id="comment-client-error" class="error" role="alert"{{#unless commentError}} hidden{{/unless}}>{{commentError}}</p>
+      <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous" defer></script>
+      <script src="/public/js/comments.js" defer></script>
+    {{/unless}}
+  </section>
+{{/if}}

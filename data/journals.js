@@ -1,81 +1,226 @@
-import {journals, users} from '../config/mongoCollections.js';
 import {ObjectId} from 'mongodb';
+import {journals, shareLinks} from '../config/mongoCollections.js';
 import {checkId, checkString} from '../helpers.js';
+import {getUserById} from './users.js';
 
-//merge with other methods
-export const createJournal = async (title, userId) => {
-  title = checkString(title, 'title');
-  userId = checkId(userId, 'user id');
-  const userCollection = await users();
-  const user = await userCollection.findOne({_id: new ObjectId(userId)});
-  if (!user) throw 'User not found';
-
-  const newJournal = {
-    name: title,
-    userId: user._id,
-    comments: {}
-  };
-
-  const journalCollection = await journals();
-  const insertResult = await journalCollection.insertOne(newJournal);
-
-  let newId = insertResult.insertedId.toString();
-  return newId;
+const checkDescription = (description) => {
+  if (typeof description !== 'string') throw 'description must be a string';
+  return description.trim();
 };
 
-//merge with other methods
-export const getJournalById = async (id) => {
-  id = checkId(id, 'journal id');
-
-  const journalCollection = await journals();
-  const journal = await journalCollection.findOne({_id: new ObjectId(id)});
-  if (!journal) throw 'No journal id';
-
-  journal._id = journal._id.toString();
-  return journal;
+const checkPrivacy = (privacy) => {
+  privacy = checkString(privacy, 'privacy').toLowerCase();
+  if (privacy !== 'private' && privacy !== 'public') {
+    throw 'Privacy must be private or public';
+  }
+  return privacy;
 };
 
-export const addComment = async (journalId, userId, comment) => {
-  journalId = checkId(journalId, 'journal id');
+const activeJournalsOwnedBy = (userId) => ({
+  userId: new ObjectId(checkId(userId, 'user id')),
+  deletedAt: null
+});
+
+const ownedJournalFilter = (userId, journalId) => ({
+  ...activeJournalsOwnedBy(userId),
+  _id: new ObjectId(checkId(journalId, 'journal id'))
+});
+
+const duplicateTitle = 'You already have a journal with that title';
+const journalTitleKey = (title) => title.trim().toLowerCase().normalize('NFC');
+export const journalEditConflict = 'This edit form is out of date. Copy any changes you want to keep before opening the latest version.';
+
+const getAvailableTitleKey = async (collection, ownerFilter, title, journalId) => {
+  const titleKey = journalTitleKey(title);
+  // Leave older records untouched, even if they already have duplicate titles.
+  await collection.createIndex({userId: 1, titleKey: 1}, {
+    unique: true,
+    partialFilterExpression: {titleKey: {$type: 'string'}, deletedAt: null}
+  });
+
+  const titleFilter = {...ownerFilter};
+  if (journalId) titleFilter._id = {$ne: journalId};
+  const existingTitles = await collection.find(titleFilter, {projection: {title: 1, name: 1}}).toArray();
+  const alreadyUsed = existingTitles.some((journal) => {
+    const storedTitle = journal.title ?? journal.name;
+    return typeof storedTitle === 'string' && journalTitleKey(storedTitle) === titleKey;
+  });
+  if (alreadyUsed) throw duplicateTitle;
+
+  return titleKey;
+};
+
+const commentDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short'});
+
+const journalComments = (comments = {}) => {
+  const items = Array.isArray(comments) ? comments : Object.values(comments ?? {});
+  return items.map((comment) => ({
+    ...comment,
+    postedAt: comment.createdAt instanceof Date ? commentDateFormat.format(comment.createdAt) : comment.createdAt
+  }));
+};
+
+const withStringIds = (journal) => ({
+  ...journal,
+  _id: journal._id.toString(),
+  userId: journal.userId.toString(),
+  title: journal.title ?? journal.name,
+  privacy: journal.privacy ?? 'private',
+  editVersion: journal.editVersion ?? 0,
+  comments: journalComments(journal.comments)
+});
+
+export const createJournal = async (userId, title, description = '', privacy = 'private') => {
   userId = checkId(userId, 'user id');
-  comment = checkString(comment, 'comment');
+  title = checkString(title, 'journal title');
+  description = checkDescription(description);
+  privacy = checkPrivacy(privacy);
 
-  const userCollection = await users();
-  const author = await userCollection.findOne(
-    {_id: new ObjectId(userId)},
-    {projection: {username: 1}}
-  );
-  if (!author) throw 'User is not found';
-
-  let date = new Date();
-  let day = String(date.getDate()).padStart(2, '0');
-  let month = String(date.getMonth() + 1).padStart(2, '0');
-  let year = date.getFullYear();
-  let min = String(date.getMinutes()).padStart(2, '0');
-  let hour = String(date.getHours()).padStart(2, '0');
-  let time = hour >= 12 ? "PM" : "AM";
-  hour = hour % 12;
-  hour = hour ? hour : 12;
-  hour = String(hour).padStart(2, '0');
-  let currentDate = month + '/' + day + '/' + year + ' ' + hour + ':' + min + time;
-
-  const newComment = {
-    _id: new ObjectId(),
-    author: author.username,
-    text: comment,
-    createdAt: currentDate
-  };
+  const user = await getUserById(userId);
 
   const journalCollection = await journals();
-  const journal = await journalCollection.findOne({_id: new ObjectId(journalId)});
-  if (!journal) throw 'No journal with that id';
+  const ownerFilter = activeJournalsOwnedBy(userId);
+  const journal = {
+    ...ownerFilter,
+    title,
+    titleKey: await getAvailableTitleKey(journalCollection, ownerFilter, title),
+    description,
+    privacy,
+    editVersion: 0,
+    tags: [],
+    journalPages: [],
+    journalMembers: [],
+    comments: []
+  };
 
-  const updateComment = await journalCollection.updateOne(
-    {_id: new ObjectId(journalId)},
-    {$set: {[`comments.${newComment._id.toString()}`]: newComment}}
+  let insertResult;
+  try {
+    insertResult = await journalCollection.insertOne(journal);
+  } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.titleKey === 1) throw duplicateTitle;
+    throw error;
+  }
+  const {acknowledged, insertedId} = insertResult;
+  if (!acknowledged || !insertedId) throw 'Could not add journal';
+
+  return withStringIds({...journal, _id: insertedId});
+};
+
+export const listOwnedJournals = async (userId) => {
+  const filter = activeJournalsOwnedBy(userId);
+  const journalCollection = await journals();
+  const ownedJournals = await journalCollection.find(filter).sort({_id: -1}).toArray();
+  return ownedJournals.map(withStringIds);
+};
+
+export const getOwnedJournal = async (userId, journalId) => {
+  const filter = ownedJournalFilter(userId, journalId);
+  const journalCollection = await journals();
+  const journal = await journalCollection.findOne(filter);
+  if (!journal) throw 'Journal not found';
+
+  return withStringIds(journal);
+};
+
+export const getReadableJournal = async (userId, journalId) => {
+  const ownerFilter = ownedJournalFilter(userId, journalId);
+  const journalCollection = await journals();
+  const journal = await journalCollection.findOne({
+    _id: ownerFilter._id,
+    deletedAt: null,
+    $or: [{userId: ownerFilter.userId}, {privacy: 'public'}]
+  });
+  if (!journal) throw 'Journal not found';
+
+  return withStringIds(journal);
+};
+
+export const addComment = async (userId, journalId, text) => {
+  const ownerFilter = ownedJournalFilter(userId, journalId);
+  text = checkString(text, 'comment');
+  const author = await getUserById(userId);
+  const comment = {_id: new ObjectId(), authorId: ownerFilter.userId, author: author.username, text, createdAt: new Date()};
+
+  // The comments branch stored comments by ID. Convert that shape on the first new comment.
+  const existingComments = {
+    $cond: [
+      {$isArray: '$comments'},
+      '$comments',
+      {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
+    ]
+  };
+  const journalCollection = await journals();
+  const journal = await journalCollection.findOneAndUpdate(
+    {_id: ownerFilter._id, userId: {$ne: ownerFilter.userId}, privacy: 'public', deletedAt: null},
+    [{$set: {comments: {$concatArrays: [existingComments, {$literal: [comment]}]}}}],
+    {returnDocument: 'after'}
   );
+  if (!journal) throw 'Journal not found';
 
-  if (!updateComment.acknowledged) throw 'Could not add comment';
-  
-  return await newComment;
+  return withStringIds(journal);
+};
+
+export const updateJournal = async (userId, journalId, details) => {
+  const filter = ownedJournalFilter(userId, journalId);
+  if (!details || typeof details !== 'object' || Array.isArray(details)) {
+    throw 'Journal details must be an object';
+  }
+
+  const submittedVersion = details.editVersion;
+  const editVersion = typeof submittedVersion === 'string' && /^\d+$/.test(submittedVersion)
+    ? Number(submittedVersion)
+    : submittedVersion;
+  if (!Number.isSafeInteger(editVersion) || editVersion < 0) throw journalEditConflict;
+
+  const changes = {};
+  if (details.title !== undefined) changes.title = checkString(details.title, 'journal title');
+  if (details.description !== undefined) changes.description = checkDescription(details.description);
+  if (Object.keys(changes).length === 0) throw 'Supply a title or description to update';
+
+  const journalCollection = await journals();
+  const current = await journalCollection.findOne(filter);
+  if (!current) throw 'Journal not found';
+  if ((current.editVersion ?? 0) !== editVersion) throw journalEditConflict;
+
+  if (changes.title !== undefined) {
+    if (changes.title === (current.title ?? current.name)) {
+      delete changes.title;
+      if (changes.description === undefined) return withStringIds(current);
+    } else {
+      changes.titleKey = await getAvailableTitleKey(
+        journalCollection, activeJournalsOwnedBy(userId), changes.title, filter._id
+      );
+    }
+  }
+
+  const versionFilter = current.editVersion === undefined ? {$exists: false} : editVersion;
+  let journal;
+  try {
+    journal = await journalCollection.findOneAndUpdate(
+      {...filter, editVersion: versionFilter},
+      {$set: changes, $inc: {editVersion: 1}},
+      {returnDocument: 'after'}
+    );
+  } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.titleKey === 1) throw duplicateTitle;
+    throw error;
+  }
+  if (!journal) {
+    const stillExists = await journalCollection.findOne(filter, {projection: {_id: 1}});
+    if (stillExists) throw journalEditConflict;
+    throw 'Journal not found';
+  }
+
+  return withStringIds(journal);
+};
+
+export const deleteJournal = async (userId, journalId) => {
+  const filter = ownedJournalFilter(userId, journalId);
+  const journalCollection = await journals();
+  // Keep the parent record for pages and shares until their deletion rules are wired up.
+  const result = await journalCollection.updateOne(filter, {$set: {deletedAt: new Date()}});
+  if (!result.acknowledged) throw 'Could not delete journal';
+  if (result.matchedCount === 0) throw 'Journal not found';
+
+  return {deleted: true};
 };

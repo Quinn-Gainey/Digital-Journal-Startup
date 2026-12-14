@@ -65,3 +65,17 @@ if (passwordForm) {
     }
   });
 }
+
+const shareForm = document.getElementById('share-form');
+if (shareForm) {
+  shareForm.addEventListener('submit', (event) => {
+    try {
+      checkUsername(shareForm['share-username'].value);
+      const perm = shareForm['share-perm'].value;
+      if (perm !== 'edit' && perm !== 'view') throw 'Invalid permission selected';
+    } catch (e) {
+      event.preventDefault();
+      showError(e);
+    }
+  });
+}
