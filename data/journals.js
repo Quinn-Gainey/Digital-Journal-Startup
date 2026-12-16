@@ -283,7 +283,7 @@ const buildJournalTags = (input, userId, existingTags = []) => {
 
   //normalized input tags
   const names = input.split(',')
-    .map((name) => name.trim().normalize('NFC'))
+    .map((name) => name.trim().normalize('NFC').toLowerCase())
     .filter(Boolean);
 
   if (names.length > 20) throw 'A journal can have at most 20 tags';
