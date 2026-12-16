@@ -1,0 +1,13 @@
+<p><a href="/journals/{{journal._id}}">Back to {{journal.title}}</a></p>
+<h1>{{journal.title}} History </h1>
+
+<ol>
+  {{#each versions}}
+    <li>
+      <h2><a href="/journalVersion/{{../journal._id}}/{{_id}}">Version {{versionNumber}}</a></h2>
+      <p>Saved {{createdAt}}</p>
+    </li>
+  {{else}}
+    <li>No saved versions yet.</li>
+  {{/each}}
+</ol>

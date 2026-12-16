@@ -1,10 +1,10 @@
 import {ObjectId} from 'mongodb';
 import {shareLinks, journals, users} from '../config/mongoCollections.js';
-import {checkId, checkString} from '../helpers.js';
+import {checkId, checkString, checkUsername} from '../helpers.js';
 
 export const addUserPermission = async (journalId, username, perm) => {
   checkId(journalId);
-  checkString(username, 'username');
+  checkUsername(username, 'username');
   checkString(perm, 'perm');
   
   //check if username exists
@@ -77,7 +77,7 @@ export const getAllJournalPermissions = async (journalId) => {
 
 export const updateUserPermission = async (journalId, username, perm) => {
     checkId(journalId);
-    checkString(username, 'username');
+    checkUsername(username, 'username');
     checkString(perm, 'permission');
 
     //check if username exists
@@ -101,7 +101,7 @@ export const updateUserPermission = async (journalId, username, perm) => {
 
 export const removeUserPermission = async (journalId, username) => {
   checkId(journalId);
-  checkString(username, 'username');
+  checkUsername(username, 'username');
 
   //check if username exists
   const usersCollection = await users();

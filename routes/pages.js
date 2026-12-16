@@ -28,7 +28,7 @@ const requirePageEditor = (req, res, next) => {
   next();
 };
 
-const pageContent = (page) => {
+export const pageContent = (page) => {
   const elements = page?.elements ?? [];
   const text = elements.find((element) => element.type === 'text');
   const image = elements.find((element) => element.type === 'image');

@@ -84,10 +84,6 @@ export const createJournal = async (userId, title, description = '', privacy = '
 
   const user = await getUserById(userId);
 
-
-
-
-
   const journalCollection = await journals();
   const ownerFilter = activeJournalsOwnedBy(userId);
   const journal = {
@@ -135,15 +131,43 @@ export const getOwnedJournal = async (userId, journalId) => {
 
 };
 
-export const getReadableJournal = async (userId, journalId) => {
-  const ownerFilter = ownedJournalFilter(userId, journalId);
+export const getEditableJournal = async (userId, journalId, username) => {
+  const filter = ownedJournalFilter(userId, journalId);
   const journalCollection = await journals();
   const journal = await journalCollection.findOne({
-    _id: ownerFilter._id,
-    deletedAt: null,
-    $or: [{userId: ownerFilter.userId}, {privacy: 'public'}]
+    _id: filter._id,
+    deletedAt: null
   });
   if (!journal) throw 'Journal not found';
+
+  if (!journal.userId.equals(filter.userId)) {
+    const shareLinkCollection = await shareLinks();
+    const shareLink = await shareLinkCollection.findOne({
+      journalId: filter._id,
+      username,
+      permission: 'edit'
+    });
+    if (!shareLink) throw 'Journal not found';
+  }
+
+  return withStringIds(journal);
+};
+
+export const getReadableJournal = async (userId, journalId, username) => {
+  const ownerFilter = ownedJournalFilter(userId, journalId);
+  const journalCollection = await journals();
+  const journal = await journalCollection.findOne({_id: ownerFilter._id, deletedAt: null});
+  if (!journal) throw 'Journal not found';
+
+  const isOwner = journal.userId.equals(ownerFilter.userId);
+  if (!isOwner && journal.privacy !== 'public') {
+    const shareLinkCollection = await shareLinks();
+    const shareLink = await shareLinkCollection.findOne({
+      journalId: ownerFilter._id,
+      username
+    });
+    if (!shareLink) throw 'Journal not found';
+  }
 
   return withStringIds(journal);
 };

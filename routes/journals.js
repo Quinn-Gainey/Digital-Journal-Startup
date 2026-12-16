@@ -2,7 +2,7 @@ import { Router } from 'express';
 import {
   addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
-import { addUserPermission, getAllJournalPermissions, removeUserPermission, updateUserPermission } from '../data/shareLink.js';
+import { addUserPermission, getAllJournalPermissions, getUserPermission, removeUserPermission, updateUserPermission } from '../data/shareLink.js';
 import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
 
@@ -74,10 +74,20 @@ router.use((req, res, next) => {
 router.param('journalId', async (req, res, next, journalId) => {
   try {
     const userId = req.session.user._id;
-    const journal = await getReadableJournal(userId, journalId);
+    const journal = await getReadableJournal(userId, journalId, req.session.user.username);
     res.locals.journal = journal;
     res.locals.isOwner = journal.userId === userId;
     res.locals.showComments = journal.privacy === 'public';
+    if (res.locals.isOwner) {
+      res.locals.canEditJournalPages = true;
+    } else {
+      try {
+        const permission = await getUserPermission(journalId, req.session.user.username);
+        res.locals.canEditJournalPages = permission.permission === 'edit';
+      } catch {
+        res.locals.canEditJournalPages = false;
+      }
+    }
   } catch (error) {
     return renderJournalError(res, error);
   }
@@ -178,10 +188,10 @@ router.route('/:journalId').get(async (req, res) => {
     const permissions = res.locals.isOwner
       ? await getAllJournalPermissions(req.params.journalId)
       : [];
-    return res.render('journal/single', {
+    return loadJournalPages(req, res, () => res.render('journal/single', {
       title: res.locals.journal.title,
       permissions
-    });
+    }));
   } catch (error) {
     return renderJournalError(res, error);
   }
@@ -301,5 +311,7 @@ router.post('/:journalId/editShare', requireJournalOwner, async (req, res) => {
     }
   }
 });
+
+registerPageRoutes(router);
 
 export default router;

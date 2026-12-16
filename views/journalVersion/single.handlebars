@@ -1,0 +1,34 @@
+<p><a href="/journalVersion/{{journal._id}}">Back to history</a></p>
+
+<h1>{{snapshotJournal.title}} - Version {{version.versionNumber}}</h1>
+<p>Saved {{version.createdAt}}</p>
+{{#if snapshotJournal.description}}<p>{{snapshotJournal.description}}</p>{{/if}}
+<p><span class="journal-visibility">{{snapshotJournal.privacy}}</span></p>
+{{#if snapshotJournal.tags}}
+  <ul class="tag-list">
+    {{#each snapshotJournal.tags}}
+      <li class="tag-chip">{{name}}</li>
+    {{/each}}
+  </ul>
+{{/if}}
+
+{{#if canEditJournalPages}}
+  <details>
+    <summary>Restore this version</summary>
+    <p>This replaces the current journal and pages. The current state will first be saved as a new version.</p>
+    <form method="POST" action="/journalVersion/{{journal._id}}/{{version._id}}/restore">
+      <button type="submit">Confirm restore</button>
+    </form>
+  </details>
+{{/if}}
+
+<h2>Pages</h2>
+<ol>
+  {{#each pages}}
+    <li value="{{pageNumber}}">
+      <a href="/journalVersion/{{../journal._id}}/{{../version._id}}/{{_id}}">{{title}}</a>
+    </li>
+  {{else}}
+    <li>This journal version has no pages.</li>
+  {{/each}}
+</ol>

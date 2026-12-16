@@ -71,7 +71,7 @@ if (shareForm) {
   shareForm.addEventListener('submit', (event) => {
     try {
       checkUsername(shareForm['share-username'].value);
-      const perm = shareForm['share-perm'].value;
+      const perm = shareForm['share-perm'].value.toLowerCase();
       if (perm !== 'edit' && perm !== 'view') throw 'Invalid permission selected';
     } catch (e) {
       event.preventDefault();

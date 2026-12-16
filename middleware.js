@@ -20,5 +20,3 @@ export const requireAuthentication = (req, res, next) => {
   next();
 };
 
-//we need a middleware function that checks if the user can access their page
-//we need permission functions

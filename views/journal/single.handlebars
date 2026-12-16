@@ -71,6 +71,14 @@
   {{/if}}
 
   {{> journalPages}}
+  {{#if canEditJournalPages}}
+    <div class="journal-actions">
+      <a href="/journalVersion/{{journal._id}}">View History</a>
+      <form method="POST" action="/journalVersion/{{journal._id}}/save">
+        <button type="submit">Save Journal Version</button>
+      </form>
+    </div>
+  {{/if}}
 
   {{#if showComments}}
     <section class="journal-discussion" aria-labelledby="comments-heading">

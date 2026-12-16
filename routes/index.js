@@ -2,10 +2,12 @@
 
 import authRoutes from './auth_routes.js';
 import journalRoutes from './journals.js';
+import journalVersionRoutes from './journalVersions.js';
 
 const constructorMethod = (app) => {
   app.use('/', authRoutes);
   app.use('/journals', journalRoutes);
+  app.use('/journalVersion', journalVersionRoutes);
 
   app.use((req, res) => {
     return res.status(404).render('error', {
