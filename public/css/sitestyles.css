@@ -255,3 +255,41 @@ form .journal-delete {
 form .journal-delete:hover {
   background: #67101b;
 }
+
+.journal-search {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid #d8dce3;
+  border-radius: 0.75rem;
+}
+
+.journal-search label {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.journal-search-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-chip {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  font-size: 0.9rem;
+}
