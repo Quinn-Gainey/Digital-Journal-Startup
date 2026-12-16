@@ -314,7 +314,7 @@ export const deleteJournal = async (userId, journalId) => {
   return {deleted: true};
 };
 
-const journalDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'});
+const journalDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeZone: 'UTC'});
 
 const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase();
 
