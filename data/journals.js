@@ -142,29 +142,48 @@ export const getReadableJournal = async (userId, journalId) => {
   return withStringIds(journal);
 };
 
+// older journals stored comments in an object keyed by comment id
+const storedComments = {
+  $cond: [
+    {$isArray: '$comments'},
+    '$comments',
+    {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
+  ]
+};
+
 export const addComment = async (userId, journalId, text) => {
   const ownerFilter = ownedJournalFilter(userId, journalId);
   text = checkString(text, 'comment');
   const author = await getUserById(userId);
   const comment = {_id: new ObjectId(), authorId: ownerFilter.userId, author: author.username, text, createdAt: new Date()};
 
-  // The comments branch stored comments by ID. Convert that shape on the first new comment.
-  const existingComments = {
-    $cond: [
-      {$isArray: '$comments'},
-      '$comments',
-      {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
-    ]
-  };
   const journalCollection = await journals();
   const journal = await journalCollection.findOneAndUpdate(
     {_id: ownerFilter._id, userId: {$ne: ownerFilter.userId}, privacy: 'public', deletedAt: null},
-    [{$set: {comments: {$concatArrays: [existingComments, {$literal: [comment]}]}}}],
+    [{$set: {comments: {$concatArrays: [storedComments, {$literal: [comment]}]}}}],
     {returnDocument: 'after'}
   );
   if (!journal) throw 'Journal not found';
 
   return withStringIds(journal);
+};
+
+export const deleteJournalComment = async (userId, journalId, commentId) => {
+  const ownerFilter = ownedJournalFilter(userId, journalId);
+  const id = new ObjectId(checkId(commentId, 'comment id'));
+  const matchesComment = {$in: ['$$comment._id', [id, id.toHexString()]]};
+  const commentList = (cond) => ({$filter: {input: storedComments, as: 'comment', cond}});
+  const collection = await journals();
+  const result = await collection.updateOne(
+    {
+      ...ownerFilter,
+      privacy: 'public',
+      $expr: {$gt: [{$size: commentList(matchesComment)}, 0]}
+    },
+    [{$set: {comments: commentList({$not: [matchesComment]})}}]
+  );
+  if (!result.acknowledged) throw new Error('Could not delete comment');
+  if (result.matchedCount === 0) throw 'Comment not found';
 };
 
 export const updateJournal = async (userId, journalId, details) => {
