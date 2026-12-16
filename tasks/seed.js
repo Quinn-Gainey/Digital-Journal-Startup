@@ -23,7 +23,7 @@ const seed = async () => {
   const privateJournal = await journals.createJournal(
     owner._id,
     'Diary',
-    'A private journal with edit and view test accounts.',
+    'A private journal shared with view-only test accounts.',
     'private',
     'reflection, writing'
   );
@@ -54,6 +54,7 @@ const seed = async () => {
 
   await shareLinks.addUserPermission(privateJournal._id, editor.username, 'edit');
   await shareLinks.addUserPermission(privateJournal._id, viewer.username, 'view');
+  await shareLinks.addUserPermission(publicJournal._id, editor.username, 'edit');
 
   const createPage = (journal, title, text) => pages.createJournalPage(journal._id, {
     title,
