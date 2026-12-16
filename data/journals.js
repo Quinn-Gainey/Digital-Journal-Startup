@@ -1,7 +1,11 @@
 import {ObjectId} from 'mongodb';
 import {journals, shareLinks} from '../config/mongoCollections.js';
-import {checkId, checkString} from '../helpers.js';
+import {checkId, checkString, checkUsername} from '../helpers.js';
 import {getUserById} from './users.js';
+
+const usernameMatches = (username) => ({
+  $expr: {$eq: [{$toLower: '$username'}, checkUsername(username).toLowerCase()]}
+});
 
 const checkDescription = (description) => {
   if (typeof description !== 'string') throw 'description must be a string';
@@ -76,11 +80,16 @@ const withStringIds = (journal) => ({
   comments: journalComments(journal.comments)
 });
 
-export const createJournal = async (userId, title, description = '', privacy = 'private', tagInput = '') => {
+export const createJournal = async (
+  userId, title, description = '', privacy = 'private', tagInput = '', createdAt = new Date()
+) => {
   userId = checkId(userId, 'user id');
   title = checkString(title, 'journal title');
   description = checkDescription(description);
   privacy = checkPrivacy(privacy);
+  if (!(createdAt instanceof Date) || Number.isNaN(createdAt.getTime())) {
+    throw 'Creation date must be a valid date';
+  }
 
   const user = await getUserById(userId);
 
@@ -92,7 +101,7 @@ export const createJournal = async (userId, title, description = '', privacy = '
     titleKey: await getAvailableTitleKey(journalCollection, ownerFilter, title),
     description,
     privacy,
-    createdAt: new Date(),
+    createdAt,
     editVersion: 0,
     tags: buildJournalTags(tagInput, userId),
     journalPages: [],
@@ -144,7 +153,7 @@ export const getEditableJournal = async (userId, journalId, username) => {
     const shareLinkCollection = await shareLinks();
     const shareLink = await shareLinkCollection.findOne({
       journalId: filter._id,
-      username,
+      ...usernameMatches(username),
       permission: 'edit'
     });
     if (!shareLink) throw 'Journal not found';
@@ -164,7 +173,7 @@ export const getReadableJournal = async (userId, journalId, username) => {
     const shareLinkCollection = await shareLinks();
     const shareLink = await shareLinkCollection.findOne({
       journalId: ownerFilter._id,
-      username
+      ...usernameMatches(username)
     });
     if (!shareLink) throw 'Journal not found';
   }

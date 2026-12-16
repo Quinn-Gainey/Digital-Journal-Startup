@@ -25,7 +25,8 @@ const seed = async () => {
     'Diary',
     'A private journal shared with view-only test accounts.',
     'private',
-    'reflection, writing'
+    'reflection, writing',
+    new Date('2025-12-01T08:00:00.000Z')
   );
 
   const publicJournal = await journals.createJournal(
@@ -33,7 +34,8 @@ const seed = async () => {
     'School Notes',
     'A public journal with sample comments and version history.',
     'public',
-    'school, notes'
+    'school, notes',
+    new Date('2026-01-15T08:00:00.000Z')
   );
 
   const emptyJournal = await journals.createJournal(
@@ -41,7 +43,8 @@ const seed = async () => {
     'Empty Draft Journal',
     'An empty journal for testing a journal with no pages or versions.',
     'private',
-    'draft'
+    'draft',
+    new Date('2026-02-20T08:00:00.000Z')
   );
 
   const editorJournal = await journals.createJournal(
@@ -49,7 +52,8 @@ const seed = async () => {
     'Editor Test Journal',
     'A separate journal owned by the editor account.',
     'private',
-    'personal'
+    'personal',
+    new Date('2026-04-10T08:00:00.000Z')
   );
 
   await shareLinks.addUserPermission(privateJournal._id, editor.username, 'edit');
@@ -123,7 +127,8 @@ const seed = async () => {
     'Deleted Test Journal',
     'This journal is deleted to test the deleted journal functionality.',
     'private',
-    'archived'
+    'archived',
+    new Date('2026-05-05T08:00:00.000Z')
   );
   await journals.deleteJournal(owner._id, deletedJournal._id);
 

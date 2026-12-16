@@ -2,14 +2,18 @@ import {ObjectId} from 'mongodb';
 import {shareLinks, journals, users} from '../config/mongoCollections.js';
 import {checkId, checkString, checkUsername} from '../helpers.js';
 
+const usernameMatches = (username) => ({
+  $expr: {$eq: [{$toLower: '$username'}, checkUsername(username).toLowerCase()]}
+});
+
 export const addUserPermission = async (journalId, username, perm) => {
   checkId(journalId);
-  checkUsername(username, 'username');
+  username = checkUsername(username, 'username');
   checkString(perm, 'perm');
   
   //check if username exists
   const usersCollection = await users();
-  const user = await usersCollection.findOne({username: username});
+  const user = await usersCollection.findOne(usernameMatches(username));
   if (!user) throw `Invalid username: ${username}`;
 
   //check if journal exists
@@ -20,13 +24,13 @@ export const addUserPermission = async (journalId, username, perm) => {
   const shareLinkCollection = await shareLinks();
   const existingShareLink = await shareLinkCollection.findOne({
     journalId: new ObjectId(journalId),
-    username: username
+    ...usernameMatches(user.username)
   });
   if (existingShareLink) throw `Permission already exists for user ${username} on journal ${journalId}`;
 
   const newShareLink = {
     journalId: new ObjectId(journalId),
-    username: username,
+    username: user.username,
     permission: perm
   };
 
@@ -38,11 +42,11 @@ export const addUserPermission = async (journalId, username, perm) => {
 
 export const getUserPermission = async (journalId, username) => {
   checkId(journalId);
-  checkUsername(username, 'username');
+  username = checkUsername(username, 'username');
 
   //check if username exists
   const usersCollection = await users();
-  const user = await usersCollection.findOne({username: username});
+  const user = await usersCollection.findOne(usernameMatches(username));
   if (!user) throw `User with username ${username} does not exist`;
 
   //check if journal exists
@@ -53,7 +57,7 @@ export const getUserPermission = async (journalId, username) => {
   const shareLinkCollection = await shareLinks();
   const shareLink = await shareLinkCollection.findOne({
     journalId: new ObjectId(journalId),
-    username: username
+    ...usernameMatches(user.username)
   });
 
   if (!shareLink) throw `No permission found for user ${username} on journal ${journalId}`;
@@ -77,12 +81,12 @@ export const getAllJournalPermissions = async (journalId) => {
 
 export const updateUserPermission = async (journalId, username, perm) => {
     checkId(journalId);
-    checkUsername(username, 'username');
+    username = checkUsername(username, 'username');
     checkString(perm, 'permission');
 
     //check if username exists
     const usersCollection = await users();
-    const user = await usersCollection.findOne({username: username});
+    const user = await usersCollection.findOne(usernameMatches(username));
     if (!user) throw `User with username ${username} does not exist`;
 
     //check if journal exists
@@ -92,8 +96,11 @@ export const updateUserPermission = async (journalId, username, perm) => {
 
     const shareLinkCollection = await shareLinks();
     const updateInfo = await shareLinkCollection.updateOne(
-      { journalId: new ObjectId(journalId), username: username },
-      { $set: { permission: perm } }
+      {
+        journalId: new ObjectId(journalId),
+        ...usernameMatches(user.username)
+      },
+      {$set: {permission: perm}}
     );
 
     if (updateInfo.matchedCount === 0) throw `No permission found for user ${username} on journal ${journalId}`;
@@ -101,11 +108,11 @@ export const updateUserPermission = async (journalId, username, perm) => {
 
 export const removeUserPermission = async (journalId, username) => {
   checkId(journalId);
-  checkUsername(username, 'username');
+  username = checkUsername(username, 'username');
 
   //check if username exists
   const usersCollection = await users();
-  const user = await usersCollection.findOne({username: username});
+  const user = await usersCollection.findOne(usernameMatches(username));
   if (!user) throw `User with username ${username} does not exist`;
 
   //check if journal exists
@@ -116,7 +123,7 @@ export const removeUserPermission = async (journalId, username) => {
   const shareLinkCollection = await shareLinks();
   const deletionInfo = await shareLinkCollection.deleteOne({
     journalId: new ObjectId(journalId),
-    username: username
+    ...usernameMatches(user.username)
   });
   if (deletionInfo.deletedCount === 0) throw `Could not remove permission for user ${username} on journal ${journalId}`;
 };
