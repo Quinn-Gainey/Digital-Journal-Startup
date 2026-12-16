@@ -1,5 +1,5 @@
 import {ObjectId} from 'mongodb';
-import {journals} from '../config/mongoCollections.js';
+import {journals, shareLinks} from '../config/mongoCollections.js';
 import {checkId, checkString} from '../helpers.js';
 import {getUserById} from './users.js';
 
@@ -82,7 +82,11 @@ export const createJournal = async (userId, title, description = '', privacy = '
   description = checkDescription(description);
   privacy = checkPrivacy(privacy);
 
-  await getUserById(userId);
+  const user = await getUserById(userId);
+
+
+
+
 
   const journalCollection = await journals();
   const ownerFilter = activeJournalsOwnedBy(userId);
@@ -111,6 +115,7 @@ export const createJournal = async (userId, title, description = '', privacy = '
   if (!acknowledged || !insertedId) throw 'Could not add journal';
 
   return withStringIds({...journal, _id: insertedId});
+
 };
 
 export const listOwnedJournals = async (userId) => {
@@ -127,6 +132,7 @@ export const getOwnedJournal = async (userId, journalId) => {
   if (!journal) throw 'Journal not found';
 
   return withStringIds(journal);
+
 };
 
 export const getReadableJournal = async (userId, journalId) => {
@@ -157,6 +163,22 @@ export const addComment = async (userId, journalId, text) => {
   const author = await getUserById(userId);
   const comment = {_id: new ObjectId(), authorId: ownerFilter.userId, author: author.username, text, createdAt: new Date()};
 
+  // The comments branch stored comments by ID. Convert that shape on the first new comment.
+  const existingComments = {
+    $cond: [
+      {$isArray: '$comments'},
+      '$comments',
+      {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
+    ]
+
+
+
+
+
+
+
+
+  };
   const journalCollection = await journals();
   const journal = await journalCollection.findOneAndUpdate(
     {_id: ownerFilter._id, userId: {$ne: ownerFilter.userId}, privacy: 'public', deletedAt: null},

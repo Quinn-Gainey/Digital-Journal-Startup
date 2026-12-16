@@ -23,6 +23,51 @@
       <a href="/journals/{{journal._id}}/edit">Edit journal</a>
       <a href="/journals/{{journal._id}}/delete">Delete journal</a>
     </div>
+
+    <section class="journal-discussion" aria-labelledby="comments-heading">
+      <h2 id="share-heading"> Edit User Permissions </h2>
+      <form id="share-form" action="/journals/{{journal._id}}/share" method="POST">
+        <label for="share-username"> Username </label>
+        <input type="text" id="share-username" name="share-username" value="{{commentText}}" required />
+
+        <label for="share-perm"> Permissions </label>
+        <select id="share-perm" name="share-perm">
+          <option value="edit"> Edit </option>
+          <option value="view"> View </option>
+        </select>
+
+        <button type="submit"> Add Permissions </button>
+      </form>
+    </section>
+
+    {{#if shareError}}
+      <p class="error" role="alert">{{shareError}}</p>
+    {{/if}}
+
+    <section class="journal-share" aria-labelledby="permissions-heading">
+      <h2 id="permissions-heading">Current User Permissions</h2>
+      <ul>
+        {{#each permissions}}
+          <li>{{username}} - {{permission}}</li>
+
+          <form method="POST" action="/journals/{{../journal._id}}/editShare" class="journal-actions"> 
+            <input type="hidden" name="share-username" value="{{username}}" />
+            <label for="edit-perm"> Change Permissions </label>
+            <select id="edit-perm" name="edit-perm">
+              <option value="edit"> Edit </option>
+              <option value="view"> View </option>
+            </select>
+            <button type="submit"> Edit Permissions </button>
+          </form>
+
+          <form method="POST" action="/journals/{{../journal._id}}/deleteShare" class="journal-actions">
+            <input type="hidden" name="share-username" value="{{username}}" />
+            <button type="submit" class="journal-delete"> Delete Permissions </button>
+          </form>
+        {{/each}}
+      </ul>
+    </section>
+
   {{/if}}
 
   {{> journalPages}}
