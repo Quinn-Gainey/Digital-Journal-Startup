@@ -15,6 +15,7 @@
   "type": "module",
   "main": "app.js",
   "scripts": {
+    "seed": "node ./tasks/seed.js",
     "start": "node app.js"
   },
   "dependencies": {

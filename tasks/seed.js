@@ -1,0 +1,133 @@
+import {dbConnection, closeConnection} from '../config/mongoConnection.js';
+import * as users from '../data/users.js';
+import * as journals from '../data/journals.js';
+import * as pages from '../data/pages.js';
+import * as shareLinks from '../data/shareLink.js';
+import * as journalVersions from '../data/journalVersions.js';
+
+const seed = async () => {
+  const db = await dbConnection();
+  await db.dropDatabase();
+
+  const password = 'Password1!';
+  const createTestUser = async (username) => {
+    await users.createUser(username, password);
+    return users.signInUser(username, password);
+  };
+
+  const owner = await createTestUser('demoOwner');
+  const editor = await createTestUser('demoEditor');
+  const viewer = await createTestUser('demoViewer');
+  const viewer2 = await createTestUser('demoViewer2');
+
+  const privateJournal = await journals.createJournal(
+    owner._id,
+    'Diary',
+    'A private journal with edit and view test accounts.',
+    'private',
+    'reflection, writing'
+  );
+
+  const publicJournal = await journals.createJournal(
+    owner._id,
+    'School Notes',
+    'A public journal with sample comments and version history.',
+    'public',
+    'school, notes'
+  );
+
+  const emptyJournal = await journals.createJournal(
+    owner._id,
+    'Empty Draft Journal',
+    'An empty journal for testing a journal with no pages or versions.',
+    'private',
+    'draft'
+  );
+
+  const editorJournal = await journals.createJournal(
+    editor._id,
+    'Editor Test Journal',
+    'A separate journal owned by the editor account.',
+    'private',
+    'personal'
+  );
+
+  await shareLinks.addUserPermission(privateJournal._id, editor.username, 'edit');
+  await shareLinks.addUserPermission(privateJournal._id, viewer.username, 'view');
+
+  const createPage = (journal, title, text) => pages.createJournalPage(journal._id, {
+    title,
+    text,
+    fontFamily: 'Georgia',
+    fontSize: 18,
+    color: '#1f2937',
+    imagePosition: 'below',
+    imageAlt: ''
+  });
+
+  const firstPrivatePage = await createPage(
+    privateJournal,
+    'December 1st',
+    'The first journal entry.'
+  );
+  await createPage(
+    privateJournal,
+    'December 2nd',
+    'The second diary entry.'
+  );
+  await journalVersions.addJournalVersion(privateJournal._id);
+
+  await pages.updateJournalPage(privateJournal._id, firstPrivatePage._id, {
+    title: 'December 1st',
+    text: 'The first journal entry.',
+    editVersion: firstPrivatePage.editVersion,
+    fontFamily: 'Georgia',
+    fontSize: 18,
+    color: '#1f2937',
+    imagePosition: 'below',
+    imageAlt: ''
+  });
+  await journals.updateJournal(owner._id, privateJournal._id, {
+    description: 'My diary is shared with edit and view test accounts.',
+    editVersion: privateJournal.editVersion
+  });
+  await journalVersions.addJournalVersion(privateJournal._id);
+
+  await createPage(
+    publicJournal,
+    'CS Notes',
+    'CS class notes.'
+  );
+  await createPage(
+    publicJournal,
+    'Cybersecurity Notes',
+    'Cybersecurity class notes.'
+  );
+  await pages.createJournalPage(editorJournal._id, {
+    title: 'Editor-owned journal',
+    text: 'The editor test account journal.',
+    fontFamily: 'Arial',
+    fontSize: 16,
+    color: '#1f2937',
+    imagePosition: 'below',
+    imageAlt: ''
+  });
+
+  await journals.addComment(viewer2._id, publicJournal._id, 'These notes are helpful.');
+  await journals.addComment(editor._id, publicJournal._id, 'Yay, thank you for sharing your notes!');
+  await journalVersions.addJournalVersion(publicJournal._id);
+
+  const deletedJournal = await journals.createJournal(
+    owner._id,
+    'Deleted Test Journal',
+    'This journal is deleted to test the deleted journal functionality.',
+    'private',
+    'archived'
+  );
+  await journals.deleteJournal(owner._id, deletedJournal._id);
+
+  console.log('Done seeding database');
+};
+
+await seed();
+await closeConnection();

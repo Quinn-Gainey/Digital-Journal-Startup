@@ -220,6 +220,22 @@ main .journal-primary-link:hover {
   padding-top: 0.75rem;
 }
 
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-chip {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  font-size: 0.9rem;
+}
+
 .comment-date,
 .no-comments {
   color: var(--muted);
