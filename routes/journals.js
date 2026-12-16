@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import {
-  addComment, createJournal, deleteJournal, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
+  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
 import { requireAuthentication } from '../middleware.js';
+import { loadJournalPages, registerPageRoutes } from './pages.js';
 
 const router = Router();
 
@@ -26,6 +27,9 @@ const parseSearchDate = (value, label) => {
 const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase()
 
 const renderJournalError = (res, error) => {
+  if (error === 'Comment not found') {
+    return res.status(404).render('error', {title: 'Comment not found', error: 'This comment is unavailable.'});
+  }
   if (error === 'Journal not found') {
     return res.status(404).render('error', {
       title: 'Journal not found', error: 'This journal is unavailable.'
@@ -72,6 +76,7 @@ router.param('journalId', async (req, res, next, journalId) => {
     const journal = await getReadableJournal(userId, journalId);
     res.locals.journal = journal;
     res.locals.isOwner = journal.userId === userId;
+    res.locals.showComments = journal.privacy === 'public';
   } catch (error) {
     return renderJournalError(res, error);
   }
@@ -167,7 +172,7 @@ router.route('/new')
     }
   });
 
-router.route('/:journalId').get((req, res) => {
+router.route('/:journalId').get(loadJournalPages, (req, res) => {
   res.render('journal/single', { title: res.locals.journal.title });
 });
 
@@ -205,6 +210,7 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
   const {comment} = req.body || {};
   const asynchronous = req.is('application/json');
   try {
+    if (!res.locals.showComments) throw 'Journal not found';
     const journal = await addComment(req.session.user._id, req.params.journalId, comment);
     if (asynchronous) return res.render('partials/displayComments', {layout: false, journal});
     return res.redirect(303, `/journals/${journal._id}`);
@@ -213,11 +219,23 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
     const message = status === 400 ? error : 'Could not add comment.';
     if (asynchronous) return res.status(status).json({error: message});
     if (status !== 400) return renderJournalError(res, error);
-    return res.status(400).render('journal/single', {
+    return loadJournalPages(req, res, () => res.status(400).render('journal/single', {
       title: res.locals.journal.title, commentError: message,
       commentText: typeof comment === 'string' ? comment : ''
-    });
+    }));
   }
 });
+
+router.post('/:journalId/comments/:commentId/delete', requireJournalOwner, async (req, res) => {
+  const {journalId, commentId} = req.params;
+  try {
+    await deleteJournalComment(req.session.user._id, journalId, commentId);
+    return res.redirect(303, '/journals/' + res.locals.journal._id);
+  } catch (error) {
+    return renderJournalError(res, error);
+  }
+});
+
+registerPageRoutes(router);
 
 export default router;
